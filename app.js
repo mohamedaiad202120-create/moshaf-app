@@ -162,8 +162,9 @@
   }
   function hijri() {
     try {
-      return new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura-nu-latn",
+      var s = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura-nu-latn",
         { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+      return /هـ|ه\u0640/.test(s) ? s : s + " هـ";
     } catch (e) { return ""; }
   }
   function greg() {
@@ -369,7 +370,7 @@
     view.innerHTML =
       '<section class="hero">' +
         '<div class="greet">' + greg() + '</div>' +
-        '<div class="hdate">' + hijri() + ' هـ</div>' +
+        '<div class="hdate">' + hijri() + '</div>' +
         '<div class="next">' +
           '<div><div class="tm">الصلاة القادمة</div><div class="nm">' + np.name + '</div></div>' +
           '<div class="in" id="cd">—</div>' +

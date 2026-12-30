@@ -1,5 +1,5 @@
 /* مصحف — service worker: كل حاجة محفوظة على الجهاز */
-var VER = "moshaf-v4";
+var VER = "moshaf-v5";
 var CORE = [
   "./",
   "index.html",
