@@ -377,6 +377,11 @@
         '</div>' +
         '<div class="tm" id="npTime">' + fmtTime(np.t) + '</div>' +
       '</section>' +
+      '<section class="dedication">' +
+        '<div class="ded-label">صدقة جارية على روح</div>' +
+        '<div class="ded-name">الحاج محمود غازي عبدالله</div>' +
+        '<div class="ded-dua">اللهم ارحمه واغفر له وأسكنه فسيح جناتك</div>' +
+      '</section>' +
       '<div class="quick">' +
         '<a class="qbtn" href="' + (lr ? "#/surah/" + lr.surah + "/ayah/" + lr.ayah : "#/quran") + '">' +
           '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.4 4.4 5 4.6v13c3.4-.2 5.5.4 7 1.9 1.5-1.5 3.6-2.1 7-1.9v-13c-3.4-.2-5.5.4-7 1.9zm0 0v13" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>' +
