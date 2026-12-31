@@ -1,0 +1,27 @@
+name: assemble-apk
+on:
+  push:
+    paths: ['p0','p1','p2','p3','p4','p5','p6','p7']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: assemble
+        run: |
+          cat p0 p1 p2 p3 p4 p5 p6 p7 > moshaf-app-2.3.apk
+          ls -l moshaf-app-2.3.apk
+          echo "fe674c406c2068b31b0bb112489f6ff99960b2dfdda1919fe3eba2d842a83bb0  moshaf-app-2.3.apk" | sha256sum -c -
+      - name: commit apk and drop parts
+        run: |
+          git config user.name "moshaf"
+          git config user.email "mohamedaiad202120@gmail.com"
+          git rm -q p0 p1 p2 p3 p4 p5 p6 p7
+          git add moshaf-app-2.3.apk
+          git commit -m "APK 2.3 جوه الريبو [skip ci]"
+          git push
