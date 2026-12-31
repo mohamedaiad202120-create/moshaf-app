@@ -544,7 +544,7 @@
     ["ql", "قلقلة"], ["md", "مد"]
   ];
 
-  // ---------- mushaf page view ----------
+  // ---------- mushaf page view (صور صفحات المصحف) ----------
   var M = null, mLoading = null;
   function loadMushaf() {
     if (M) return Promise.resolve(M);
@@ -557,9 +557,8 @@
   function cleanName(s) {
     return String(s || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").trim();
   }
-  function escHTML(s) {
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
+  function padPage(n) { return ("00" + n).slice(-3); }
+  function pageSrc(n) { return "pages/p" + padPage(n) + ".png"; }
   function surahStartPage(n) {
     var st = M && M.starts ? M.starts[String(n)] : null;
     return st ? st.page : 1;
@@ -575,50 +574,25 @@
     }
     return out;
   }
-  function lineHTML(ws, tjOn, st) {
-    var out = "";
-    for (var i = 0; i < ws.length; i++) {
-      var w = ws[i];
-      if (typeof w === "string") {
-        out += '<span class="w" data-a="' + (st.v || "") + '">' + (tjOn ? annotateAyah(w) : escHTML(w)) + '</span>';
-      } else if (w && w.e != null) {
-        out += '<span class="am" data-a="' + (st.v || "") + '" data-n="' + w.e + '"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#rosette"/></svg><i>' + arNum(w.e) + '</i></span>';
-      } else if (w && w.t != null) {
-        if (w.v) st.v = w.v;
-        out += '<span class="w" data-a="' + (st.v || "") + '">' + (tjOn ? annotateAyah(w.t) : escHTML(w.t)) + '</span>';
-      }
-    }
-    return out;
+
+  var preloaded = {};
+  function preload(p) {
+    if (p < 1 || p > 604 || preloaded[p]) return;
+    preloaded[p] = 1;
+    var im = new Image();
+    im.src = pageSrc(p);
   }
-  function pageHTML(p, tjOn) {
-    var lines = M.pages[String(p)] || [];
-    var starts = M.starts || {};
-    var headAt = {}, basAt = {};
-    for (var k in starts) {
-      var st = starts[k];
-      if (+st.page !== +p) continue;
-      var sn = +k, L = st.line;
-      var hl = (sn === 1) ? Math.max(1, L - 1) : Math.max(1, L - 2);
-      headAt[hl] = sn;
-      if (sn !== 1 && sn !== 9) basAt[L - 1] = sn;
+
+  async function cacheAllPages() {
+    var done = 0;
+    for (var i = 1; i <= 604; i++) {
+      try {
+        await fetch(pageSrc(i), { cache: "reload" });
+        done = i;
+      } catch (e) { break; }
+      if (i % 25 === 0) toast("المصحف بينزل… " + arNum(i) + " من ٦٠٤");
     }
-    var state = { v: null }, html = "";
-    var last = 15;
-    while (last > 1 && !(lines[last - 1] && lines[last - 1].length)) last--;
-    for (var i = 1; i <= last; i++) {
-      var ws = lines[i - 1];
-      if (ws && ws.length) {
-        html += '<div class="mp-line">' + lineHTML(ws, tjOn, state) + '</div>';
-      } else if (headAt[i]) {
-        var s2 = headAt[i];
-        html += '<div class="mp-line mp-head"><span class="mp-band"><i class="mp-orn"></i><b>سُورَةُ ' + cleanName(Q.surahs[s2 - 1].name) + '</b><i class="mp-orn"></i></span></div>';
-      } else if (basAt[i]) {
-        html += '<div class="mp-line mp-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
-      } else {
-        html += '<div class="mp-line mp-empty">&#160;</div>';
-      }
-    }
-    return html;
+    toast(done >= 604 ? "المصحف كامل على جهازك، يفتح بدون نت" : "نزل " + arNum(done) + " صفحة، كمّل لما النت يرجع");
   }
 
   function renderPage(view, p, focusAyah) {
@@ -627,7 +601,7 @@
     setTab("quran");
     view.innerHTML = '<p class="pad muted center">جاري التحميل…</p>';
     Promise.all([loadMushaf(), loadQuran()]).then(paint).catch(function () {
-      view.innerHTML = '<p class="pad center">تعذّر تحميل صفحات المصحف. افتح التطبيق والنت شغال مرة واحدة.</p>';
+      view.innerHTML = '<p class="pad center">تعذّر تحميل صفحات المصحف.</p>';
     });
 
     function paint() {
@@ -635,126 +609,67 @@
       var vs = pageVerses(p);
       var firstKey = vs[0] || "1:1", lastKey = vs[vs.length - 1] || firstKey;
       var fs = +firstKey.split(":")[0], ls = +lastKey.split(":")[0];
-      var tjOn = !!S.settings.tajweed;
       var names = cleanName(Q.surahs[fs - 1].name) + (ls !== fs ? " · " + cleanName(Q.surahs[ls - 1].name) : "");
       setBar("صفحة " + arNum(p), "سورة " + names, { back: true, font: true });
 
+      var zoom = Math.max(0.85, Math.min(1.6, (S.settings.font || 30) / 30));
       view.innerHTML =
         '<div class="mp-shell">' +
-          '<div class="mp" id="mp">' + pageHTML(p, tjOn) + '</div>' +
+          '<div class="mp-frame" id="mpFrame">' +
+            '<img id="mpImg" class="mp-img" style="--zoom:' + zoom.toFixed(2) + '" src="' + pageSrc(p) + '" alt="صفحة ' + p + ' من المصحف">' +
+          '</div>' +
           '<div class="mp-nav">' +
             '<button class="chip" id="pgPrev" type="button"' + (p <= 1 ? " disabled" : "") + '>‹ السابقة</button>' +
             '<span class="mp-count">' + arNum(p) + ' / ٦٠٤</span>' +
             '<button class="chip" id="pgNext" type="button"' + (p >= 604 ? " disabled" : "") + '>التالية ›</button>' +
           '</div>' +
           '<div class="rd-tools">' +
-            '<button class="chip' + (tjOn ? ' on' : '') + '" id="tjBtn" type="button">تلوين التجويد</button>' +
-            '<button class="chip" id="playSurah" type="button">▶ استمع</button>' +
             '<button class="chip" id="goSurah" type="button">فهرس السور</button>' +
+            '<button class="chip" id="dlAll" type="button">نزّل المصحف كامل للجهاز</button>' +
           '</div>' +
-          '<p class="note center">اضغط على أي كلمة تسمع آيتها، واسحب يمين أو شمال للصفحة اللي بعدها.</p>' +
+          '<p class="note center">اسحب يمين أو شمال لتقليب الصفحة، وبإصبعين تكبّر الصفحة.</p>' +
         '</div>';
 
-      var mp = $("#mp");
+      preload(p + 1); preload(p - 1); preload(p + 2);
+      var img = $("#mpImg");
+      img.addEventListener("error", function () {
+        this.parentNode.innerHTML = '<p class="pad center">الصفحة مش محمّلة والنت واقف. وصّل النت مرة واحدة وهتنزل لوحدها.</p>';
+      });
 
       $("#pgPrev").addEventListener("click", function () { if (p > 1) go("#/page/" + (p - 1)); });
       $("#pgNext").addEventListener("click", function () { if (p < 604) go("#/page/" + (p + 1)); });
-      $("#tjBtn").addEventListener("click", function () { S.settings.tajweed = !S.settings.tajweed; save(); render(); });
       $("#goSurah").addEventListener("click", function () { go("#/quran"); });
-      $("#playSurah").addEventListener("click", function () {
-        var k = firstKey.split(":");
-        playAyah(+k[0], +k[1]);
+      $("#dlAll").addEventListener("click", function () {
+        toast("بننزّل ٦٠٤ صفحة، سيب التطبيق مفتوح");
+        cacheAllPages();
       });
 
-      function mark(a) {
-        var old = mp.querySelectorAll(".sel");
-        for (var i = 0; i < old.length; i++) old[i].classList.remove("sel");
-        if (!a) return;
-        var hits = mp.querySelectorAll('[data-a="' + a + '"]');
-        for (var j = 0; j < hits.length; j++) hits[j].classList.add("sel");
-        return hits;
-      }
-      mp.addEventListener("click", function (e) {
-        var t = e.target.closest(".w,.am");
-        if (!t) return;
-        var a = t.getAttribute("data-a");
-        if (!a) return;
-        var hits = mark(a);
-        var k = a.split(":");
-        playAyah(+k[0], +k[1]);
-        if (hits && hits[0]) S.lastRead = { page: p, surah: +k[0], ayah: +k[1] };
-        save();
-      });
-
-      // swipe + keys
+      var frame = $("#mpFrame");
       var x0 = null, y0 = null, t0 = 0;
-      mp.addEventListener("touchstart", function (e) {
+      frame.addEventListener("touchstart", function (e) {
         if (e.touches.length !== 1) return;
         x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
       }, { passive: true });
-      mp.addEventListener("touchend", function (e) {
+      frame.addEventListener("touchend", function (e) {
         if (x0 == null) return;
         var t = e.changedTouches[0];
         var dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0;
         x0 = null;
-        if (dt < 700 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-          if (dx > 0 && p < 604) go("#/page/" + (p + 1));      // سحب لليمين = التالي (اتجاه عربي)
+        if (dt < 800 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+          if (dx > 0 && p < 604) go("#/page/" + (p + 1));
           else if (dx < 0 && p > 1) go("#/page/" + (p - 1));
         }
       }, { passive: true });
+
       function onKey(e) {
         if (e.key === "ArrowLeft" && p < 604) go("#/page/" + (p + 1));
         if (e.key === "ArrowRight" && p > 1) go("#/page/" + (p - 1));
       }
       window.addEventListener("keydown", onKey);
-
-      function fit() {
-        if (!mp) return;
-        var cs = getComputedStyle(mp);
-        var inner = mp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        var scale = Math.max(0.72, Math.min(1.5, (S.settings.font || 30) / 30));
-        var avail = window.innerHeight - mp.getBoundingClientRect().top - 118;
-        var rows = mp.querySelectorAll(".mp-line").length || 15;
-        var f = (inner / 21) * scale;
-        f = Math.min(f, avail / (rows * 2.15));
-        f = Math.max(9, Math.min(34, f));
-        mp.style.setProperty("--mfs", f.toFixed(2) + "px");
-        mp.style.setProperty("--mlh", "2.3");
-        var gapPx = parseFloat(cs.columnGap) || 0;
-        for (var pass = 0; pass < 4; pass++) {
-          var worst = 1, lines = mp.querySelectorAll(".mp-line");
-          for (var i = 0; i < lines.length; i++) {
-            var kids = lines[i].children, tot = 0, n = kids.length;
-            for (var j = 0; j < n; j++) tot += kids[j].getBoundingClientRect().width;
-            if (n > 1) tot += (n - 1) * gapPx;
-            var r = tot / inner;
-            if (r > worst) worst = r;
-          }
-          if (worst <= 1.0) break;
-          f = f / worst * 0.985;
-          mp.style.setProperty("--mfs", f.toFixed(2) + "px");
-        }
-        var lines2 = mp.querySelectorAll(".mp-line");
-        for (var q = 0; q < lines2.length; q++) {
-          var el2 = lines2[q], ks = el2.children, sum2 = 0;
-          for (var z = 0; z < ks.length; z++) sum2 += ks[z].getBoundingClientRect().width;
-          el2.classList.toggle("mp-center", sum2 / inner < 0.62);
-        }
-      }
-      fit();
-      var rt;
-      window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(fit, 120); });
       window.addEventListener("hashchange", function off() { window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", off); });
 
       S.lastRead = { page: p, surah: fs, ayah: +(firstKey.split(":")[1] || 1) };
       save();
-      if (focusAyah) {
-        var hits2 = mark(fs + ":" + focusAyah);
-        if (hits2 && hits2[0]) setTimeout(function () { hits2[0].scrollIntoView({ block: "center" }); }, 80);
-      }
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(function () { fit(); });
-      }
     }
   }
 
