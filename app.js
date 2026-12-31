@@ -584,15 +584,25 @@
   }
 
   async function cacheAllPages() {
-    var done = 0;
-    for (var i = 1; i <= 604; i++) {
-      try {
-        await fetch(pageSrc(i), { cache: "reload" });
-        done = i;
-      } catch (e) { break; }
-      if (i % 25 === 0) toast("المصحف بينزل… " + arNum(i) + " من ٦٠٤");
+    var total = 604, next = 1, done = 0, failed = 0;
+    async function worker() {
+      while (next <= total) {
+        var i = next++;
+        try {
+          await fetch(pageSrc(i), { cache: "reload" });
+          done++;
+        } catch (e) { failed++; }
+        if ((done + failed) % 20 === 0) {
+          toast("المصحف بينزل… " + arNum(done) + " من ٦٠٤");
+          var sub = $("#barSub");
+          if (sub && route && route.name === "page") sub.textContent = "بينزل " + arNum(done) + " / ٦٠٤";
+        }
+      }
     }
-    toast(done >= 604 ? "المصحف كامل على جهازك، يفتح بدون نت" : "نزل " + arNum(done) + " صفحة، كمّل لما النت يرجع");
+    var lanes = [];
+    for (var w = 0; w < 6; w++) lanes.push(worker());
+    await Promise.all(lanes);
+    toast(failed === 0 ? "المصحف كامل على جهازك، يفتح بدون نت" : "نزل " + arNum(done) + " صفحة، في " + arNum(failed) + " ناقصة — جرّب تاني والنت أحسن");
   }
 
   function renderPage(view, p, focusAyah) {
