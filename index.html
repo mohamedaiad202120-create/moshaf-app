@@ -13,10 +13,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="preload" href="uthmanic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="rosette" viewBox="0 0 100 100">
+<path d="M50 3 L97 50 L50 97 L3 50 Z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M16.8 16.8 L83.2 16.8 L83.2 83.2 L16.8 83.2 Z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
+<circle cx="50" cy="50" r="29" fill="var(--page-bg,#f7f0dd)" stroke="currentColor" stroke-width="2.4"/>
+</symbol>
+</defs></svg>
 
 <header class="appbar">
   <button class="icon-btn" id="backBtn" type="button" hidden aria-label="رجوع">

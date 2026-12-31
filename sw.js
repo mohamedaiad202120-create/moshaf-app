@@ -1,5 +1,5 @@
 /* مصحف — service worker: كل حاجة محفوظة على الجهاز */
-var VER = "moshaf-v6";
+var VER = "moshaf-v7";
 var CORE = [
   "./",
   "index.html",
@@ -7,6 +7,8 @@ var CORE = [
   "app.js",
   "adhan.js",
   "quran.json",
+  "mushaf.json",
+  "uthmanic.woff2",
   "manifest.webmanifest",
   "amiri-quran.woff2",
   "adhan.mp3",
