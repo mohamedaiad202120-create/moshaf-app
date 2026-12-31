@@ -96,3 +96,4 @@ if __name__ == "__main__":
             if i % 50 == 0:
                 print("rendered", i, flush=True)
     print("pages:", len(os.listdir(OUT)))
+# rebuild trigger 2
