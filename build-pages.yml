@@ -1,0 +1,30 @@
+name: build-mushaf-pages
+
+on:
+  push:
+    paths:
+      - 'recolor_pages.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install pillow
+        run: pip install --quiet pillow
+      - name: build pages
+        run: python recolor_pages.py
+      - name: commit pages
+        run: |
+          git config user.name "moshaf-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add pages
+          git commit -m "صور صفحات المصحف (٦٠٤ صفحة)" || echo "nothing to commit"
+          git push
